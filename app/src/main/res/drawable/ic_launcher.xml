@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 深藍靛紫底色 -->
+    <path
+        android:fillColor="#2E1065"
+        android:pathData="M28,6 L80,6 A22,22 0 0,1 102,28 L102,80 A22,22 0 0,1 80,102 L28,102 A22,22 0 0,1 6,80 L6,28 A22,22 0 0,1 28,6 Z" />
+
+    <!-- 內層深藍幾何框 -->
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M30,10 L78,10 A20,20 0 0,1 98,30 L98,74 L10,74 L10,30 A20,20 0 0,1 30,10 Z" />
+
+    <!-- 俐落白色啟動箭頭 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,25 L79,50 L35,75 Z" />
+
+    <!-- 三段階梯狀序列進度線 -->
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M28,83 H44 A2.5,2.5 0 0,1 44,88 H28 A2.5,2.5 0 0,1 28,83 Z" />
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M48,83 H64 A2.5,2.5 0 0,1 64,88 H48 A2.5,2.5 0 0,1 48,83 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,83 H80 A2.5,2.5 0 0,1 80,88 H68 A2.5,2.5 0 0,1 68,83 Z" />
+</vector>
