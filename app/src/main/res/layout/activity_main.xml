@@ -89,7 +89,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="開機 90 秒內自動倒數"
+                        android:text="開機 150 秒內自動倒數"
                         android:textColor="#94A3B8"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -127,6 +127,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <!-- 底部狀態區：兩行顯示，已移除神盾提醒文字 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -138,18 +139,11 @@
                     android:id="@+id/tvSummary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="已啟用 1 個啟動步驟"
+                    android:lineSpacingExtra="4dp"
+                    android:text="自動啟動已開啟&#10;已啟用 1 個步驟"
                     android:textColor="#4ADE80"
                     android:textSize="15sp"
                     android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="提醒：請關閉神盾內建開機自啟"
-                    android:textColor="#64748B"
-                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -209,7 +203,7 @@
                 android:layout_height="112dp"
                 android:background="#4F46E5"
                 android:gravity="center"
-                android:text="2"
+                android:text="10"
                 android:textColor="#FFFFFF"
                 android:textSize="48sp"
                 android:textStyle="bold" />
