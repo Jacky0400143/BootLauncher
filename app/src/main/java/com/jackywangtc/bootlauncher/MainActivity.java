@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -22,7 +23,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
-    private static final long BOOT_AUTO_WINDOW_MS = 90_000L;
+    // 放寬開機自動倒數判斷視窗到 150 秒，避免 TBox 載入較慢而錯過
+    private static final long BOOT_AUTO_WINDOW_MS = 150_000L;
     private static final int COUNTDOWN_SECONDS = 2;
     private static final long STEP_DELAY_DELTA_MS = 500L;
 
@@ -93,12 +95,19 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnAddApp).setOnClickListener(v -> showAddAppDialog());
+        // 立即試跑時不切換到全螢幕倒數頁，避免取消按鈕閃現一下就被第 1 個 App 蓋掉
         findViewById(R.id.btnRunNow).setOnClickListener(v -> startSequence(false));
 
         renderSteps();
         updateSummary();
 
-        if (store.isAutoRunEnabled() && SystemClock.elapsedRealtime() < BOOT_AUTO_WINDOW_MS && hasEnabledSteps()) {
+        long elapsed = SystemClock.elapsedRealtime();
+        boolean autoEnabled = store.isAutoRunEnabled();
+        boolean hasSteps = hasEnabledSteps();
+        Log.d(LauncherRunner.TAG, "onCreate elapsed=" + elapsed + "ms, autoEnabled="
+                + autoEnabled + ", hasSteps=" + hasSteps + ", stepCount=" + steps.size());
+
+        if (autoEnabled && elapsed < BOOT_AUTO_WINDOW_MS && hasSteps) {
             enterCountdownMode();
         } else {
             showSettingsMode(null);
@@ -150,15 +159,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startSequence(boolean finishWhenDone) {
-        layoutSettings.setVisibility(View.GONE);
-        layoutCountdown.setVisibility(View.VISIBLE);
-        btnCancelCountdown.setVisibility(View.VISIBLE);
-        tvCountdownNumber.setText("▶");
+        if (finishWhenDone) {
+            // 開機自動執行模式：保留倒數頁進度顯示
+            layoutSettings.setVisibility(View.GONE);
+            layoutCountdown.setVisibility(View.VISIBLE);
+            btnCancelCountdown.setVisibility(View.VISIBLE);
+            tvCountdownNumber.setText("▶");
+        } else {
+            // 手動試跑模式：直接留在設定頁更新狀態列，避免取消鈕閃現
+            tvSummary.setText("試跑中…");
+        }
 
         runner.runSequence(this, steps, new LauncherRunner.Listener() {
             @Override
             public void onProgress(String text) {
-                tvCountdownTitle.setText(text);
+                if (finishWhenDone) {
+                    tvCountdownTitle.setText(text);
+                } else {
+                    tvSummary.setText(text);
+                }
             }
 
             @Override
@@ -237,11 +256,12 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(cbEnable);
 
+            // 上移按鈕
             Button btnUp = new Button(this);
             btnUp.setText("↑");
             btnUp.setEnabled(idx > 0);
             btnUp.setBackgroundColor(Color.parseColor("#334155"));
-            btnUp.setTextColor(Color.WHITE);
+            btnUp.setTextColor(idx > 0 ? Color.WHITE : Color.parseColor("#64748B"));
             btnUp.setOnClickListener(v -> {
                 Collections.swap(steps, idx, idx - 1);
                 store.saveSteps(steps);
@@ -249,6 +269,26 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(btnUp);
 
+            // 下移按鈕
+            Button btnDown = new Button(this);
+            btnDown.setText("↓");
+            btnDown.setEnabled(idx < steps.size() - 1);
+            btnDown.setBackgroundColor(Color.parseColor("#334155"));
+            btnDown.setTextColor(idx < steps.size() - 1 ? Color.WHITE : Color.parseColor("#64748B"));
+            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            downLp.leftMargin = 8;
+            btnDown.setLayoutParams(downLp);
+            btnDown.setOnClickListener(v -> {
+                Collections.swap(steps, idx, idx + 1);
+                store.saveSteps(steps);
+                renderSteps();
+            });
+            topRow.addView(btnDown);
+
+            // 刪除按鈕
             Button btnDel = new Button(this);
             btnDel.setText("刪");
             btnDel.setBackgroundColor(Color.parseColor("#7F1D1D"));
