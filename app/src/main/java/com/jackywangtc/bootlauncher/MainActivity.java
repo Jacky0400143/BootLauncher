@@ -25,7 +25,9 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
     // 放寬開機自動倒數判斷視窗到 150 秒，避免 TBox 載入較慢而錯過
     private static final long BOOT_AUTO_WINDOW_MS = 150_000L;
-    private static final int COUNTDOWN_SECONDS = 2;
+    // 原本是 2 秒，改為 10～12 秒，等系統 BOOT_COMPLETED 完成後再開始啟動序列
+    private static final int COUNTDOWN_SECONDS = 10;
+   // private static final int COUNTDOWN_SECONDS = 2;
     private static final long STEP_DELAY_DELTA_MS = 500L;
 
     private StepStore store;
