@@ -25,9 +25,8 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
     // 放寬開機自動倒數判斷視窗到 150 秒，避免 TBox 載入較慢而錯過
     private static final long BOOT_AUTO_WINDOW_MS = 150_000L;
-    // 原本是 2 秒，改為 10～12 秒，等系統 BOOT_COMPLETED 完成後再開始啟動序列
+    // 維持 10 秒倒數，讓系統開機流程穩定後再執行序列（可依實測微調）
     private static final int COUNTDOWN_SECONDS = 10;
-   // private static final int COUNTDOWN_SECONDS = 2;
     private static final long STEP_DELAY_DELTA_MS = 500L;
 
     private StepStore store;
@@ -93,11 +92,10 @@ public class MainActivity extends AppCompatActivity {
             countdownActive = false;
             countdownHandler.removeCallbacks(countdownTick);
             runner.cancel();
-            showSettingsMode("已取消自動啟動（設定模式）");
+            showSettingsMode("已取消自動啟動\n目前為設定模式");
         });
 
         findViewById(R.id.btnAddApp).setOnClickListener(v -> showAddAppDialog());
-        // 立即試跑時不切換到全螢幕倒數頁，避免取消按鈕閃現一下就被第 1 個 App 蓋掉
         findViewById(R.id.btnRunNow).setOnClickListener(v -> startSequence(false));
 
         renderSteps();
@@ -156,19 +154,18 @@ public class MainActivity extends AppCompatActivity {
         for (LaunchStep s : steps) {
             if (s.enabled) enabledCount++;
         }
-        String state = store.isAutoRunEnabled() ? "自動啟動已開" : "自動啟動已關";
-        tvSummary.setText(state + "・已啟用 " + enabledCount + " 個步驟");
+        // 分兩行顯示開關狀態與啟用步驟數
+        String state = store.isAutoRunEnabled() ? "自動啟動已開啟" : "自動啟動已關閉";
+        tvSummary.setText(state + "\n已啟用 " + enabledCount + " 個步驟");
     }
 
     private void startSequence(boolean finishWhenDone) {
         if (finishWhenDone) {
-            // 開機自動執行模式：保留倒數頁進度顯示
             layoutSettings.setVisibility(View.GONE);
             layoutCountdown.setVisibility(View.VISIBLE);
             btnCancelCountdown.setVisibility(View.VISIBLE);
             tvCountdownNumber.setText("▶");
         } else {
-            // 手動試跑模式：直接留在設定頁更新狀態列，避免取消鈕閃現
             tvSummary.setText("試跑中…");
         }
 
@@ -259,11 +256,8 @@ public class MainActivity extends AppCompatActivity {
             topRow.addView(cbEnable);
 
             // 上移按鈕
-            Button btnUp = new Button(this);
-            btnUp.setText("↑");
+            Button btnUp = createActionButton("↑", "#334155", idx > 0 ? "#FFFFFF" : "#64748B", 0);
             btnUp.setEnabled(idx > 0);
-            btnUp.setBackgroundColor(Color.parseColor("#334155"));
-            btnUp.setTextColor(idx > 0 ? Color.WHITE : Color.parseColor("#64748B"));
             btnUp.setOnClickListener(v -> {
                 Collections.swap(steps, idx, idx - 1);
                 store.saveSteps(steps);
@@ -272,17 +266,8 @@ public class MainActivity extends AppCompatActivity {
             topRow.addView(btnUp);
 
             // 下移按鈕
-            Button btnDown = new Button(this);
-            btnDown.setText("↓");
+            Button btnDown = createActionButton("↓", "#334155", idx < steps.size() - 1 ? "#FFFFFF" : "#64748B", 8);
             btnDown.setEnabled(idx < steps.size() - 1);
-            btnDown.setBackgroundColor(Color.parseColor("#334155"));
-            btnDown.setTextColor(idx < steps.size() - 1 ? Color.WHITE : Color.parseColor("#64748B"));
-            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            downLp.leftMargin = 8;
-            btnDown.setLayoutParams(downLp);
             btnDown.setOnClickListener(v -> {
                 Collections.swap(steps, idx, idx + 1);
                 store.saveSteps(steps);
@@ -290,17 +275,8 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(btnDown);
 
-            // 刪除按鈕
-            Button btnDel = new Button(this);
-            btnDel.setText("刪");
-            btnDel.setBackgroundColor(Color.parseColor("#7F1D1D"));
-            btnDel.setTextColor(Color.parseColor("#FCA5A5"));
-            LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            delLp.leftMargin = 8;
-            btnDel.setLayoutParams(delLp);
+            // 刪除按鈕（改用 ✕ 符號，與排序鈕統一尺寸）
+            Button btnDel = createActionButton("✕", "#7F1D1D", "#FCA5A5", 8);
             btnDel.setOnClickListener(v -> {
                 steps.remove(idx);
                 store.saveSteps(steps);
@@ -378,6 +354,29 @@ public class MainActivity extends AppCompatActivity {
             card.addView(bottomRow);
             containerSteps.addView(card);
         }
+    }
+
+    // 產生統一尺寸的卡片操作鈕（↑ / ↓ / ✕），避免預設最小寬度讓排版過寬
+    private Button createActionButton(String text, String bgColor, String textColor, int leftMarginDp) {
+        Button btn = new Button(this);
+        btn.setText(text);
+        btn.setTextSize(18f);
+        btn.setAllCaps(false);
+        btn.setTextColor(Color.parseColor(textColor));
+        btn.setBackgroundColor(Color.parseColor(bgColor));
+        btn.setPadding(0, 0, 0, 0);
+        btn.setMinWidth(0);
+        btn.setMinimumWidth(0);
+        btn.setMinHeight(0);
+        btn.setMinimumHeight(0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(44));
+        lp.leftMargin = dp(leftMarginDp);
+        btn.setLayoutParams(lp);
+        return btn;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     @Override
