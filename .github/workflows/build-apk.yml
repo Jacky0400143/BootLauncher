@@ -11,6 +11,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      # 之後升版只需改這裡，versionName、APK 與 ZIP 檔名會同步更新
+      APP_VERSION: "1.0.22"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,22 +38,20 @@ jobs:
           fi
           chmod +x gradlew
 
-      - name: Verify gradle.properties
+      # 將分支名中的 "/" 轉成 "-"，避免 upload-artifact@v4 報非法字元錯誤
+      - name: Prepare artifact name
         run: |
-          ls -la
-          # 若根目錄缺少 gradle.properties，直接印出提醒
-          if [ -f gradle.properties ]; then
-            cat gradle.properties
-          else
-            echo "WARNING: gradle.properties not found in repo root!"
-          fi
+          REF_SLUG=$(echo "${GITHUB_REF_NAME}" | tr '/' '-')
+          echo "REF_SLUG=${REF_SLUG}" >> "$GITHUB_ENV"
+          echo "Artifact ZIP: bootlauncher-v${APP_VERSION}-${REF_SLUG}.zip"
+          echo "APK filename: bootlauncher-v${APP_VERSION}.apk"
 
       - name: Build Debug APK (with retry on Maven Central 429)
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt $attempt..."
-            # 帶入 -Pandroid.useAndroidX=true，避免屬性檔未生效時失敗
-            if ./gradlew assembleDebug -Pandroid.useAndroidX=true --stacktrace; then
+            # 帶入 AndroidX 開關與版本號，確保 Gradle 產出與 Artifact 命名一致
+            if ./gradlew assembleDebug -Pandroid.useAndroidX=true -PappVersion="${APP_VERSION}" --stacktrace; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -58,9 +60,13 @@ jobs:
           done
           exit 1
 
+      # 確認目標檔名確實產出，避免上傳空結果
+      - name: Verify APK output
+        run: ls -la app/build/outputs/apk/debug/bootlauncher-v${APP_VERSION}.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BootLauncher-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: bootlauncher-v${{ env.APP_VERSION }}-${{ env.REF_SLUG }}
+          path: app/build/outputs/apk/debug/bootlauncher-v${{ env.APP_VERSION }}.apk
           retention-days: 30
