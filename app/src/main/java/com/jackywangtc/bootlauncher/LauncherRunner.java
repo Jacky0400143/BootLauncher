@@ -1,6 +1,5 @@
 package com.jackywangtc.bootlauncher;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -10,7 +9,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class LauncherRunner {
-    private static final String TAG = "BootLauncher";
+    static final String TAG = "BootLauncher";
     private static final String ACTION_EXECUTE_SH = "com.suding.main.ACTION_EXECUTE_SH";
     private static final String PKG_CARSYSO = "com.carsyso.main";
 
@@ -40,11 +39,13 @@ public class LauncherRunner {
                 LaunchStep step = steps.get(i);
                 if (!step.enabled) continue;
 
-                final String msg = "執行 (" + (i + 1) + "/" + steps.size() + "): " + step.label;
+                final String msg = "執行 (" + (i + 1) + "/" + steps.size() + "): " + step.label
+                        + " [delay=" + step.delayMs + "ms, goHome=" + step.goHomeAfter + "]";
                 Log.d(TAG, msg);
-                postProgress(listener, msg);
+                postProgress(listener, "執行中：" + step.label);
 
-                launchStepApp(appCtx, step);
+                // 統一走 com.carsyso.main 代執行 am start，避開 Android 13 背景啟動第 2 個 App 被擋
+                launchStepViaShell(appCtx, step);
 
                 if (step.delayMs > 0) {
                     sleepQuietly(step.delayMs);
@@ -56,39 +57,36 @@ public class LauncherRunner {
                 }
 
                 if (step.goHomeAfter) {
-                    sendHomeBroadcast(appCtx);
-                    sleepQuietly(600L);
+                    Log.d(TAG, "Step " + (i + 1) + " requests Home -> sending keyevent 3");
+                    sendShellCommand(appCtx, "input keyevent 3");
+                    sleepQuietly(700L);
+                } else {
+                    Log.d(TAG, "Step " + (i + 1) + " goHomeAfter=false (skip Home)");
+                    // 兩個 App 之間保留短暫間隔，避免啟動動畫互搶
+                    sleepQuietly(300L);
                 }
             }
+            Log.d(TAG, "Sequence finished normally");
             postFinished(listener, false);
         }).start();
     }
 
-    private void launchStepApp(Context ctx, LaunchStep step) {
-        try {
-            Intent intent;
-            if (step.activityName != null && !step.activityName.isEmpty()) {
-                intent = new Intent(Intent.ACTION_MAIN);
-                intent.addCategory(Intent.CATEGORY_LAUNCHER);
-                intent.setComponent(new ComponentName(step.packageName, step.activityName));
-            } else {
-                intent = ctx.getPackageManager().getLaunchIntentForPackage(step.packageName);
-            }
-            if (intent != null) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                ctx.startActivity(intent);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "Launch failed: " + step.packageName, t);
+    private void launchStepViaShell(Context ctx, LaunchStep step) {
+        if (step.activityName != null && !step.activityName.isEmpty()) {
+            String component = step.packageName + "/" + step.activityName;
+            sendShellCommand(ctx, "am start -n " + component);
+            return;
         }
+        // 若缺乏明確 Activity 名稱，改用 monkey 保底拉起
+        sendShellCommand(ctx, "monkey -p " + step.packageName + " -c android.intent.category.LAUNCHER 1");
     }
 
-    private static void sendHomeBroadcast(Context ctx) {
+    private static void sendShellCommand(Context ctx, String cmd) {
         Intent broadcast = new Intent(ACTION_EXECUTE_SH);
         broadcast.setPackage(PKG_CARSYSO);
-        broadcast.putExtra("cmd", "input keyevent 3");
+        broadcast.putExtra("cmd", cmd);
         ctx.sendBroadcast(broadcast);
-        Log.d(TAG, "Sent Home broadcast via com.carsyso.main");
+        Log.d(TAG, "Shell broadcast sent: " + cmd);
     }
 
     private void sleepQuietly(long ms) {
