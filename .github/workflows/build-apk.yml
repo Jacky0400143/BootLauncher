@@ -34,11 +34,22 @@ jobs:
           fi
           chmod +x gradlew
 
+      - name: Verify gradle.properties
+        run: |
+          ls -la
+          # 若根目錄缺少 gradle.properties，直接印出提醒
+          if [ -f gradle.properties ]; then
+            cat gradle.properties
+          else
+            echo "WARNING: gradle.properties not found in repo root!"
+          fi
+
       - name: Build Debug APK (with retry on Maven Central 429)
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt $attempt..."
-            if ./gradlew assembleDebug --stacktrace; then
+            # 帶入 -Pandroid.useAndroidX=true，避免屬性檔未生效時失敗
+            if ./gradlew assembleDebug -Pandroid.useAndroidX=true --stacktrace; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
