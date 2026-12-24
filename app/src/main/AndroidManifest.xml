@@ -5,14 +5,17 @@
     <!-- 列出車機上所有可啟動 App 供勾選 -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
-    <!-- 宣告沿用 com.carsyso.main 代執行 input keyevent 3（Home） -->
+    <!-- 宣告沿用 com.carsyso.main 代執行指令 -->
     <queries>
         <package android:name="com.carsyso.main" />
         <package android:name="com.suding.onstepbtmusic" />
     </queries>
 
+    <!-- 補上 icon 與 roundIcon，讓桌面與啟動器正確顯示 B 款極簡幾何圖示 -->
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:label="開機啟動助手"
         android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
 
