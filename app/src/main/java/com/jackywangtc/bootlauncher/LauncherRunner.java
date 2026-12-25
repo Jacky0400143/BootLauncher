@@ -26,9 +26,17 @@ public class LauncherRunner {
         handler.removeCallbacksAndMessages(null);
     }
 
-    public void runSequence(final Context context, final List<LaunchStep> steps, final Listener listener) {
+    public void runSequence(
+            final Context context,
+            final List<LaunchStep> steps,
+            final long homeGapMs,
+            final long stepGapMs,
+            final Listener listener
+    ) {
         cancelled.set(false);
         final Context appCtx = context.getApplicationContext();
+        final long safeHomeGap = Math.max(0L, homeGapMs);
+        final long safeStepGap = Math.max(0L, stepGapMs);
 
         new Thread(() -> {
             for (int i = 0; i < steps.size(); i++) {
@@ -57,13 +65,15 @@ public class LauncherRunner {
                 }
 
                 if (step.goHomeAfter) {
-                    Log.d(TAG, "Step " + (i + 1) + " requests Home -> sending keyevent 3");
+                    Log.d(TAG, "Step " + (i + 1) + " requests Home -> keyevent 3 (gap=" + safeHomeGap + "ms)");
                     sendShellCommand(appCtx, "input keyevent 3");
-                    sleepQuietly(700L);
-                } else {
-                    Log.d(TAG, "Step " + (i + 1) + " goHomeAfter=false (skip Home)");
-                    // 兩個 App 之間保留短暫間隔，避免啟動動畫互搶
-                    sleepQuietly(300L);
+                if (safeHomeGap > 0) {
+                    sleepQuietly(safeHomeGap);
+                 } else {
+                    Log.d(TAG, "Step " + (i + 1) + " goHomeAfter=false (gap=" + safeStepGap + "ms)");
+                if (safeStepGap > 0) {
+                    sleepQuietly(safeStepGap);
+                    }
                 }
             }
             Log.d(TAG, "Sequence finished normally");
