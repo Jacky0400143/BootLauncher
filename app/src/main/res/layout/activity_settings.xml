@@ -117,16 +117,15 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnPreDelayMinus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="減少"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_minus" />
 
                 <TextView
                     android:id="@+id/tvPreDelayVal"
@@ -138,16 +137,15 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnPreDelayPlus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="＋"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="增加"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_plus" />
             </LinearLayout>
 
             <!-- 倒數等待取消 -->
@@ -183,16 +181,15 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnCountdownMinus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="減少"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_minus" />
 
                 <TextView
                     android:id="@+id/tvCountdownVal"
@@ -204,16 +201,15 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnCountdownPlus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="＋"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="增加"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_plus" />
             </LinearLayout>
 
             <!-- 開機判定視窗 -->
@@ -249,16 +245,15 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnBootWindowMinus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="減少"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_minus" />
 
                 <TextView
                     android:id="@+id/tvBootWindowVal"
@@ -270,16 +265,15 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnBootWindowPlus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="＋"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="增加"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_plus" />
             </LinearLayout>
 
             <!-- 群組 2：行為與進階間隔 -->
@@ -328,7 +322,15 @@
                 <Switch
                     android:id="@+id/swOnlyOnce"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:showText="false"
+                    android:splitTrack="false"
+                    android:switchMinWidth="60dp"
+                    android:text=""
+                    android:thumb="@drawable/switch_thumb"
+                    android:thumbTextPadding="0dp"
+                    android:track="@drawable/switch_track" />
             </LinearLayout>
 
             <!-- 開機完成自動關閉 -->
@@ -367,7 +369,15 @@
                 <Switch
                     android:id="@+id/swAutoFinish"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:showText="false"
+                    android:splitTrack="false"
+                    android:switchMinWidth="60dp"
+                    android:text=""
+                    android:thumb="@drawable/switch_thumb"
+                    android:thumbTextPadding="0dp"
+                    android:track="@drawable/switch_track" />
             </LinearLayout>
 
             <!-- 退回桌面後緩衝 -->
@@ -403,16 +413,15 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnHomeGapMinus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="減少"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_minus" />
 
                 <TextView
                     android:id="@+id/tvHomeGapVal"
@@ -424,16 +433,15 @@
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnHomeGapPlus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="＋"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="增加"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_plus" />
             </LinearLayout>
 
             <!-- 步驟間切換緩衝 -->
@@ -469,16 +477,15 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnStepGapMinus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="減少"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_minus" />
 
                 <TextView
                     android:id="@+id/tvStepGapVal"
@@ -490,16 +497,15 @@
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btnStepGapPlus"
-                    android:layout_width="52dp"
-                    android:layout_height="46dp"
-                    android:backgroundTint="#334155"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:text="＋"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:layout_width="50dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_step_btn"
+                    android:contentDescription="增加"
+                    android:padding="0dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_plus" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
