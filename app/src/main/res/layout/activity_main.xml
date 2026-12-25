@@ -95,7 +95,7 @@
                             android:id="@+id/tvAutoRunDesc"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="視窗 150s・緩衝 0s・倒數 3s"
+                            android:text="視窗 150s・緩衝 6s・倒數 3s"
                             android:textColor="#94A3B8"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -196,65 +196,159 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 開機自動倒數模式：置中大字＋超大取消鈕 -->
-    <LinearLayout
-        android:id="@+id/layoutCountdown"
+    <!-- 統一狀態遮罩層：涵蓋緩衝等待、取消倒數、序列執行、已略過/已取消回饋（零跳躍） -->
+    <FrameLayout
+        android:id="@+id/layoutStatusOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#0B1120"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="32dp"
+        android:background="#090E1A"
+        android:clickable="true"
+        android:focusable="true"
         android:visibility="gone">
 
+        <!-- 統一主卡片容器：460×min300dp（背景 #1E293B / 圓角 22dp / 邊框 1dp #334155 由 Java 套用） -->
         <LinearLayout
-            android:layout_width="640dp"
+            android:id="@+id/layoutStatusCard"
+            android:layout_width="460dp"
             android:layout_height="wrap_content"
-            android:background="#1E293B"
-            android:gravity="center_horizontal"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:minHeight="300dp"
             android:orientation="vertical"
-            android:padding="36dp">
+            android:paddingStart="28dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="28dp"
+            android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/tvCountdownNumber"
-                android:layout_width="112dp"
-                android:layout_height="112dp"
-                android:background="#4F46E5"
-                android:gravity="center"
-                android:text="3"
-                android:textColor="#FFFFFF"
-                android:textSize="48sp"
-                android:textStyle="bold" />
+            <!-- 固定 76×76dp 圖示槽：轉圈與數字/符號徽章共用，切換零位移 -->
+            <FrameLayout
+                android:layout_width="76dp"
+                android:layout_height="76dp">
 
+                <ProgressBar
+                    android:id="@+id/pbBufferSpinner"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center"
+                    android:indeterminate="true"
+                    android:indeterminateTint="#60A5FA" />
+
+                <TextView
+                    android:id="@+id/tvStatusBadge"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:gravity="center"
+                    android:text="3"
+                    android:textColor="#FFFFFF"
+                    android:textSize="36sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- 主標題（與圖示槽間距 16dp） -->
             <TextView
-                android:id="@+id/tvCountdownTitle"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvStatusTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="開機啟動序列準備中…"
+                android:layout_marginTop="16dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="系統緩衝等待中…"
                 android:textColor="#F8FAFC"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvCountdownSteps"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:textColor="#94A3B8"
-                android:textSize="18sp" />
-
-            <Button
-                android:id="@+id/btnCancelCountdown"
-                android:layout_width="380dp"
-                android:layout_height="68dp"
-                android:layout_marginTop="28dp"
-                android:backgroundTint="#DC2626"
-                android:text="取消本次自動啟動"
-                android:textColor="#FFFFFF"
                 android:textSize="22sp"
                 android:textStyle="bold" />
+
+            <!-- 副標題／步驟摘要（與標題間距 8dp） -->
+            <TextView
+                android:id="@+id/tvStatusSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:textColor="#94A3B8"
+                android:textSize="14sp" />
+
+            <!-- 固定 50dp 底部按鈕槽（與副標間距 20dp）：保留同高防跳動 -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="20dp">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCancelCountdown"
+                    android:layout_width="280dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="center"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="取消本次自動啟動"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- 緩衝與回饋階段共用：提示文字＋細進度條 -->
+                <LinearLayout
+                    android:id="@+id/layoutSlotHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvSlotHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="輕觸畫面可略過並進入設定"
+                        android:textColor="#64748B"
+                        android:textSize="13sp" />
+
+                    <ProgressBar
+                        android:id="@+id/pbSlotProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="220dp"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="8dp"
+                        android:max="1000"
+                        android:progress="0" />
+                </LinearLayout>
+            </FrameLayout>
         </LinearLayout>
-    </LinearLayout>
+
+        <!-- BootLauncher 右下角識別標記（Logo 在左 / 文字在右・213 dpi），所有階段共用不閃爍 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="22dp"
+            android:layout_marginBottom="24dp"
+            android:alpha="0.85"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_launcher" />
+
+            <!-- 圖文間距 10dp -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="@string/app_name"
+                android:textColor="#64748B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>
