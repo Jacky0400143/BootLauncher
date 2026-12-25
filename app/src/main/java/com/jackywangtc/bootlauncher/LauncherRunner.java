@@ -67,12 +67,14 @@ public class LauncherRunner {
                 if (step.goHomeAfter) {
                     Log.d(TAG, "Step " + (i + 1) + " requests Home -> keyevent 3 (gap=" + safeHomeGap + "ms)");
                     sendShellCommand(appCtx, "input keyevent 3");
-                if (safeHomeGap > 0) {
-                    sleepQuietly(safeHomeGap);
-                 } else {
+                    // 先關閉內層 if，else 才會正確對應到 step.goHomeAfter
+                    if (safeHomeGap > 0) {
+                        sleepQuietly(safeHomeGap);
+                    }
+                } else {
                     Log.d(TAG, "Step " + (i + 1) + " goHomeAfter=false (gap=" + safeStepGap + "ms)");
-                if (safeStepGap > 0) {
-                    sleepQuietly(safeStepGap);
+                    if (safeStepGap > 0) {
+                        sleepQuietly(safeStepGap);
                     }
                 }
             }
