@@ -231,7 +231,7 @@
                     android:layout_height="44dp"
                     android:layout_gravity="center"
                     android:indeterminate="true"
-                    android:indeterminateTint="#60A5FA" />
+                    android:indeterminateTint="#FB6060" />
 
                 <TextView
                     android:id="@+id/tvStatusBadge"
