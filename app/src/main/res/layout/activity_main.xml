@@ -69,59 +69,32 @@
                     android:layout_marginBottom="14dp"
                     android:background="#334155" />
 
-                        <!-- 改為垂直排列：第一排放標題＋開關，第二排讓參數文字吃滿卡片整寬 -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
+                <!-- 垂直排列：第一排放標題＋開關，第二排讓參數文字吃滿卡片整寬 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#0F172A"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <!-- 第一排：標題與開關 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:background="#0F172A"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-                        
-                            <!-- 第一排：標題與開關 -->
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-                        
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="10dp"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="開機自動執行序列"
-                                    android:textColor="#E2E8F0"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold" />
-                        
-                                <Switch
-                                    android:id="@+id/swAutoRun"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@null"
-                                    android:showText="false"
-                                    android:splitTrack="false"
-                                    android:switchMinWidth="60dp"
-                                    android:text=""
-                                    android:thumb="@drawable/switch_thumb"
-                                    android:thumbTextPadding="0dp"
-                                    android:track="@drawable/switch_track" />
-                            </LinearLayout>
-                        
-                            <!-- 第二排：獨佔整寬並鎖定單行，避免 10s / 600s 等較長數值折行 -->
-                            <TextView
-                                android:id="@+id/tvAutoRunDesc"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="視窗 150s・緩衝 6s・倒數 3s"
-                                android:textColor="#94A3B8"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="開機自動執行序列"
+                            android:textColor="#E2E8F0"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
 
                         <Switch
                             android:id="@+id/swAutoRun"
@@ -136,6 +109,19 @@
                             android:thumbTextPadding="0dp"
                             android:track="@drawable/switch_track" />
                     </LinearLayout>
+
+                    <!-- 第二排：獨佔整寬並鎖定單行，避免 10s / 600s 等較長數值折行 -->
+                    <TextView
+                        android:id="@+id/tvAutoRunDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="視窗 150s・緩衝 6s・倒數 3s"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <Button
                     android:id="@+id/btnAddApp"
