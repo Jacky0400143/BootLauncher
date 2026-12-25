@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -23,10 +24,6 @@ import java.util.Comparator;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
-    // 放寬開機自動倒數判斷視窗到 150 秒，避免 TBox 載入較慢而錯過
-    private static final long BOOT_AUTO_WINDOW_MS = 150_000L;
-    // 維持 10 秒倒數，讓系統開機流程穩定後再執行序列（可依實測微調）
-    private static final int COUNTDOWN_SECONDS = 10;
     private static final long STEP_DELAY_DELTA_MS = 500L;
 
     private StepStore store;
@@ -35,6 +32,7 @@ public class MainActivity extends AppCompatActivity {
 
     private View layoutSettings;
     private View layoutCountdown;
+    private TextView tvAutoRunDesc;
     private TextView tvSummary;
     private TextView tvCountdownNumber;
     private TextView tvCountdownTitle;
@@ -44,22 +42,36 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout containerSteps;
 
     private final Handler countdownHandler = new Handler(Looper.getMainLooper());
-    private int remainingSec = COUNTDOWN_SECONDS;
+    private int remainingPreDelaySec = 0;
+    private int remainingCountdownSec = StepStore.DEFAULT_COUNTDOWN_SEC;
     private boolean countdownActive = false;
 
+    // 兩段式計時：先跑「載入前緩衝等待」，再進入「倒數等待取消」
     private final Runnable countdownTick = new Runnable() {
         @Override
         public void run() {
             if (!countdownActive) return;
-            if (remainingSec <= 0) {
-                countdownActive = false;
-                startSequence(true);
+
+            if (remainingPreDelaySec > 0) {
+                tvCountdownNumber.setBackgroundColor(Color.parseColor("#334155"));
+                tvCountdownNumber.setText(String.valueOf(remainingPreDelaySec));
+                tvCountdownTitle.setText("等待系統就緒中（" + remainingPreDelaySec + " 秒後倒數）");
+                remainingPreDelaySec--;
+                countdownHandler.postDelayed(this, 1000L);
                 return;
             }
-            tvCountdownNumber.setText(String.valueOf(remainingSec));
-            tvCountdownTitle.setText("開機自動啟動中（" + remainingSec + " 秒後開始）");
-            remainingSec--;
-            countdownHandler.postDelayed(this, 1000L);
+
+            if (remainingCountdownSec > 0) {
+                tvCountdownNumber.setBackgroundColor(Color.parseColor("#4F46E5"));
+                tvCountdownNumber.setText(String.valueOf(remainingCountdownSec));
+                tvCountdownTitle.setText("開機自動啟動中（" + remainingCountdownSec + " 秒後開始）");
+                remainingCountdownSec--;
+                countdownHandler.postDelayed(this, 1000L);
+                return;
+            }
+
+            countdownActive = false;
+            startSequence(true);
         }
     };
 
@@ -74,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
 
         layoutSettings = findViewById(R.id.layoutSettings);
         layoutCountdown = findViewById(R.id.layoutCountdown);
+        tvAutoRunDesc = findViewById(R.id.tvAutoRunDesc);
         tvSummary = findViewById(R.id.tvSummary);
         tvCountdownNumber = findViewById(R.id.tvCountdownNumber);
         tvCountdownTitle = findViewById(R.id.tvCountdownTitle);
@@ -97,21 +110,48 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnAddApp).setOnClickListener(v -> showAddAppDialog());
         findViewById(R.id.btnRunNow).setOnClickListener(v -> startSequence(false));
+        findViewById(R.id.btnOpenSettings).setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class))
+        );
 
         renderSteps();
+        refreshSettingsLabels();
         updateSummary();
 
         long elapsed = SystemClock.elapsedRealtime();
+        long bootWindowMs = store.getBootWindowSec() * 1000L;
+        int bootCount = readBootCount();
+        boolean onlyOnce = store.isOnlyOncePerBoot();
+        boolean alreadyRanThisBoot = onlyOnce && bootCount >= 0 && bootCount == store.getLastAutoRunBootCount();
         boolean autoEnabled = store.isAutoRunEnabled();
         boolean hasSteps = hasEnabledSteps();
-        Log.d(LauncherRunner.TAG, "onCreate elapsed=" + elapsed + "ms, autoEnabled="
-                + autoEnabled + ", hasSteps=" + hasSteps + ", stepCount=" + steps.size());
 
-        if (autoEnabled && elapsed < BOOT_AUTO_WINDOW_MS && hasSteps) {
+        Log.d(LauncherRunner.TAG, "onCreate elapsed=" + elapsed + "ms, window=" + bootWindowMs
+                + "ms, preDelay=" + store.getPreDelaySec() + "s, countdown=" + store.getCountdownSec()
+                + "s, autoEnabled=" + autoEnabled + ", onlyOnce=" + onlyOnce
+                + ", bootCount=" + bootCount + ", alreadyRan=" + alreadyRanThisBoot
+                + ", hasSteps=" + hasSteps + ", stepCount=" + steps.size());
+
+        if (autoEnabled && elapsed < bootWindowMs && hasSteps && !alreadyRanThisBoot) {
+            if (bootCount >= 0) {
+                store.setLastAutoRunBootCount(bootCount);
+            }
             enterCountdownMode();
         } else {
             showSettingsMode(null);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 從系統參數設定頁返回時，立即同步顯示最新參數
+        refreshSettingsLabels();
+    }
+
+    private void refreshSettingsLabels() {
+        tvAutoRunDesc.setText("視窗 " + store.getBootWindowSec() + "s・緩衝 "
+                + store.getPreDelaySec() + "s・倒數 " + store.getCountdownSec() + "s");
     }
 
     private boolean hasEnabledSteps() {
@@ -123,7 +163,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void enterCountdownMode() {
         countdownActive = true;
-        remainingSec = COUNTDOWN_SECONDS;
+        remainingPreDelaySec = store.getPreDelaySec();
+        remainingCountdownSec = store.getCountdownSec();
+
         layoutSettings.setVisibility(View.GONE);
         layoutCountdown.setVisibility(View.VISIBLE);
         btnCancelCountdown.setVisibility(View.VISIBLE);
@@ -142,6 +184,7 @@ public class MainActivity extends AppCompatActivity {
     private void showSettingsMode(String overrideSummary) {
         layoutCountdown.setVisibility(View.GONE);
         layoutSettings.setVisibility(View.VISIBLE);
+        refreshSettingsLabels();
         if (overrideSummary != null) {
             tvSummary.setText(overrideSummary);
         } else {
@@ -154,40 +197,46 @@ public class MainActivity extends AppCompatActivity {
         for (LaunchStep s : steps) {
             if (s.enabled) enabledCount++;
         }
-        // 分兩行顯示開關狀態與啟用步驟數
         String state = store.isAutoRunEnabled() ? "自動啟動已開啟" : "自動啟動已關閉";
         tvSummary.setText(state + "\n已啟用 " + enabledCount + " 個步驟");
     }
 
-    private void startSequence(boolean finishWhenDone) {
-        if (finishWhenDone) {
+    private void startSequence(boolean isBootRun) {
+        if (isBootRun) {
             layoutSettings.setVisibility(View.GONE);
             layoutCountdown.setVisibility(View.VISIBLE);
             btnCancelCountdown.setVisibility(View.VISIBLE);
+            tvCountdownNumber.setBackgroundColor(Color.parseColor("#4F46E5"));
             tvCountdownNumber.setText("▶");
         } else {
             tvSummary.setText("試跑中…");
         }
 
-        runner.runSequence(this, steps, new LauncherRunner.Listener() {
-            @Override
-            public void onProgress(String text) {
-                if (finishWhenDone) {
-                    tvCountdownTitle.setText(text);
-                } else {
-                    tvSummary.setText(text);
-                }
-            }
+        runner.runSequence(
+                this,
+                steps,
+                store.getHomeGapMs(),
+                store.getStepGapMs(),
+                new LauncherRunner.Listener() {
+                    @Override
+                    public void onProgress(String text) {
+                        if (isBootRun) {
+                            tvCountdownTitle.setText(text);
+                        } else {
+                            tvSummary.setText(text);
+                        }
+                    }
 
-            @Override
-            public void onFinished(boolean wasCancelled) {
-                if (finishWhenDone && !wasCancelled) {
-                    finish();
-                    return;
+                    @Override
+                    public void onFinished(boolean wasCancelled) {
+                        if (isBootRun && !wasCancelled && store.isAutoFinishOnBoot()) {
+                            finish();
+                            return;
+                        }
+                        showSettingsMode(wasCancelled ? "已取消試跑" : "啟動序列完成");
+                    }
                 }
-                showSettingsMode(wasCancelled ? "已取消試跑" : "啟動序列完成");
-            }
-        });
+        );
     }
 
     private void showAddAppDialog() {
@@ -255,7 +304,6 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(cbEnable);
 
-            // 上移按鈕
             Button btnUp = createActionButton("↑", "#334155", idx > 0 ? "#FFFFFF" : "#64748B", 0);
             btnUp.setEnabled(idx > 0);
             btnUp.setOnClickListener(v -> {
@@ -265,7 +313,6 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(btnUp);
 
-            // 下移按鈕
             Button btnDown = createActionButton("↓", "#334155", idx < steps.size() - 1 ? "#FFFFFF" : "#64748B", 8);
             btnDown.setEnabled(idx < steps.size() - 1);
             btnDown.setOnClickListener(v -> {
@@ -275,7 +322,6 @@ public class MainActivity extends AppCompatActivity {
             });
             topRow.addView(btnDown);
 
-            // 刪除按鈕（改用 ✕ 符號，與排序鈕統一尺寸）
             Button btnDel = createActionButton("✕", "#7F1D1D", "#FCA5A5", 8);
             btnDel.setOnClickListener(v -> {
                 steps.remove(idx);
@@ -356,7 +402,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // 產生統一尺寸的卡片操作鈕（↑ / ↓ / ✕），避免預設最小寬度讓排版過寬
     private Button createActionButton(String text, String bgColor, String textColor, int leftMarginDp) {
         Button btn = new Button(this);
         btn.setText(text);
@@ -373,6 +418,14 @@ public class MainActivity extends AppCompatActivity {
         lp.leftMargin = dp(leftMarginDp);
         btn.setLayoutParams(lp);
         return btn;
+    }
+
+    private int readBootCount() {
+        try {
+            return Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+        } catch (Throwable t) {
+            return -1;
+        }
     }
 
     private int dp(int value) {
