@@ -1,48 +1,15 @@
-plugins {
-    id 'com.android.application'
-}
-
-// 優先讀取 CI 傳入的 -PappVersion，未提供時預設為 1.0.0
-def resolvedVersionName = project.findProperty('appVersion')?.toString()?.trim() ?: "1.0.0"
-
-// 依 versionName（X.Y.Z）自動換算整數 versionCode（例：1.22.0 -> 12200）
-def versionParts = resolvedVersionName.tokenize('.').collect { (it ==~ /\d+/) ? it.toInteger() : 0 }
-def verMajor = versionParts.size() > 0 ? versionParts[0] : 1
-def verMinor = versionParts.size() > 1 ? versionParts[1] : 0
-def verPatch = versionParts.size() > 2 ? versionParts[2] : 0
-def resolvedVersionCode = (verMajor * 10000) + (verMinor * 100) + verPatch
-
-android {
-    namespace 'com.jackywangtc.bootlauncher'
-    compileSdk 34
-
-    defaultConfig {
-        applicationId "com.jackywangtc.bootlauncher"
-        minSdk 26
-        targetSdk 33
-        versionCode resolvedVersionCode
-        versionName resolvedVersionName
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
     }
-
-    buildTypes {
-        release {
-            minifyEnabled false
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-
-    // 比照雙助理切換命名規則，固定輸出 bootlauncher-v<版號>.apk
-    applicationVariants.all { variant ->
-        variant.outputs.all {
-            outputFileName = "bootlauncher-v${variant.versionName}.apk"
-        }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.2'
     }
 }
-
-dependencies {
-    implementation 'androidx.appcompat:appcompat:1.6.1'
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
 }
