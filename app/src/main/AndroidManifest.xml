@@ -4,6 +4,13 @@
 
     <!-- 列出車機上所有可啟動 App 供勾選 -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- 僅供 Android 8–9（API 26–28）寫入 Download/BootLauncher 使用；Android 10+ 改走 MediaStore/SAF 免授權 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <!-- 宣告沿用 com.carsyso.main 代執行指令 -->
     <queries>
