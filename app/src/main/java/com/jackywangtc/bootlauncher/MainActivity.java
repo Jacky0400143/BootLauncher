@@ -132,7 +132,7 @@ public class MainActivity extends AppCompatActivity {
             if (isSyncingAutoRun) return;
             store.setAutoRunEnabled(checked);
             updateSummary();
-        })
+        });
 
         btnCancelCountdown.setOnClickListener(v -> {
             if (feedbackActive) return;
