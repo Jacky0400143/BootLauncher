@@ -57,9 +57,11 @@ public class MainActivity extends AppCompatActivity {
     private Switch swAutoRun;
     private LinearLayout containerSteps;
 
-    // 讓還原結果與自動補備份立即生效
+    // 避免冷啟動 onCreate -> onResume 重複載入與繪製，以及同步開關時誤觸備份
     private boolean isSyncingAutoRun = false;
-    
+    private boolean skipNextResumeSync = false;
+    private boolean stepsRendered = false;
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ValueAnimator slotAnimator;
     private int initialPreDelaySec = 0;
@@ -153,10 +155,6 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(new Intent(this, SettingsActivity.class))
         );
 
-        renderSteps();
-        refreshSettingsLabels();
-        updateSummary();
-
         long elapsed = SystemClock.elapsedRealtime();
         long bootWindowMs = store.getBootWindowSec() * 1000L;
         int bootCount = readBootCount();
@@ -179,11 +177,22 @@ public class MainActivity extends AppCompatActivity {
         } else {
             showSettingsMode(null, false);
         }
+
+        // onCreate 後系統會緊接呼叫 onResume，標記略過第一次同步避免重複繪製
+        skipNextResumeSync = true;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (skipNextResumeSync) {
+            skipNextResumeSync = false;
+            return;
+        }
+        // 開機等待、序列執行或回饋動畫期間不重整設定頁，避免干擾畫面狀態
+        if (waitingPhaseActive || sequenceRunning || feedbackActive) {
+            return;
+        }
         // 從系統參數頁還原備份返回時，立即同步步驟清單、總開關與參數文字
         steps = store.loadSteps();
         isSyncingAutoRun = true;
@@ -196,7 +205,7 @@ public class MainActivity extends AppCompatActivity {
         refreshSettingsLabels();
         updateSummary();
     }
-    
+
     @Override
     protected void onStop() {
         BackupManager.getInstance(this).flushPendingAutoBackup();
@@ -339,6 +348,10 @@ public class MainActivity extends AppCompatActivity {
     private void showSettingsMode(String overrideSummary, boolean animateFadeOut) {
         stopSlotProgress();
         layoutStatusOverlay.setOnClickListener(null);
+        // 首次需要顯示設定頁時才繪製步驟清單，避免開機自動執行期間多餘建立 View
+        if (!stepsRendered) {
+            renderSteps();
+        }
         layoutSettings.setVisibility(View.VISIBLE);
         refreshSettingsLabels();
         if (overrideSummary != null) {
@@ -432,7 +445,7 @@ public class MainActivity extends AppCompatActivity {
                                 return;
                             }
                             if (store.isAutoFinishOnBoot()) {
-                                BackupManager.getInstance(this).retryAutoBackupIfDirty(null);
+                                BackupManager.getInstance(MainActivity.this).retryAutoBackupIfDirty(null);
                                 finish();
                                 return;
                             }
@@ -522,6 +535,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderSteps() {
         containerSteps.removeAllViews();
+        stepsRendered = true;
         for (int i = 0; i < steps.size(); i++) {
             final int idx = i;
             LaunchStep s = steps.get(i);
