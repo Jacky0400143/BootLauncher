@@ -57,6 +57,9 @@ public class MainActivity extends AppCompatActivity {
     private Switch swAutoRun;
     private LinearLayout containerSteps;
 
+    // 讓還原結果與自動補備份立即生效
+    private boolean isSyncingAutoRun = false;
+    
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ValueAnimator slotAnimator;
     private int initialPreDelaySec = 0;
@@ -126,9 +129,10 @@ public class MainActivity extends AppCompatActivity {
 
         swAutoRun.setChecked(store.isAutoRunEnabled());
         swAutoRun.setOnCheckedChangeListener((btn, checked) -> {
+            if (isSyncingAutoRun) return;
             store.setAutoRunEnabled(checked);
             updateSummary();
-        });
+        })
 
         btnCancelCountdown.setOnClickListener(v -> {
             if (feedbackActive) return;
@@ -180,7 +184,23 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // 從系統參數頁還原備份返回時，立即同步步驟清單、總開關與參數文字
+        steps = store.loadSteps();
+        isSyncingAutoRun = true;
+        try {
+            swAutoRun.setChecked(store.isAutoRunEnabled());
+        } finally {
+            isSyncingAutoRun = false;
+        }
+        renderSteps();
         refreshSettingsLabels();
+        updateSummary();
+    }
+    
+    @Override
+    protected void onStop() {
+        BackupManager.getInstance(this).flushPendingAutoBackup();
+        super.onStop();
     }
 
     private void refreshSettingsLabels() {
@@ -412,6 +432,7 @@ public class MainActivity extends AppCompatActivity {
                                 return;
                             }
                             if (store.isAutoFinishOnBoot()) {
+                                BackupManager.getInstance(this).retryAutoBackupIfDirty(null);
                                 finish();
                                 return;
                             }
