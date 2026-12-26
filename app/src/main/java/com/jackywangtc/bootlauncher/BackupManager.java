@@ -113,13 +113,7 @@ public class BackupManager {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private boolean pendingAutoBackup = false;
-
-    private final Runnable autoBackupTask = () -> {
-        pendingAutoBackup = false;
-        if (store.isAutoBackupEnabled()) {
-            performBackupAsync("auto", false, null);
-        }
-    };
+    private final Runnable autoBackupTask;
 
     public static BackupManager getInstance(Context context) {
         if (instance == null) {
@@ -135,6 +129,13 @@ public class BackupManager {
     private BackupManager(Context appCtx) {
         this.appCtx = appCtx;
         this.store = new StepStore(appCtx);
+        // 移至建構子且在 this.store 賦值後才建立 lambda，符合 Java final 欄位初始化規則
+        this.autoBackupTask = () -> {
+            pendingAutoBackup = false;
+            if (this.store.isAutoBackupEnabled()) {
+                performBackupAsync("auto", false, null);
+            }
+        };
     }
 
     // 供 StepStore 在參數或步驟異動後通知
